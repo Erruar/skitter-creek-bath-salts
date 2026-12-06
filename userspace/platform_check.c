@@ -34,6 +34,7 @@ int main(int argc, char **argv)
   char line[256];
   char vendor[64] = "";
   int  family = -1;
+  int  model  = -1;
   const char *force = getenv("SKITTER_FORCE");
   int forced = force && strcmp(force, "1") == 0;
   int opt;
@@ -69,8 +70,10 @@ int main(int argc, char **argv)
       sscanf(line, "vendor_id : %63s", vendor);
     } else if (family < 0 && strncmp(line, "cpu family", 10) == 0) {
       sscanf(line, "cpu family : %d", &family);
+    } else if (model < 0 && strncmp(line, "model", 5) == 0) {
+      sscanf(line, "model : %d", &model);
     }
-    if (vendor[0] && family >= 0) break;
+    if (vendor[0] && family >= 0 && model >= 0) break;
   }
   fclose(f);
 
@@ -81,9 +84,24 @@ int main(int argc, char **argv)
 
   printf("vendor: %s\n", vendor);
   printf("family: 0x%02x\n", family);
+  printf("model:  0x%02x\n", model);
 
   if (strcmp(vendor, "AuthenticAMD") == 0 && family == 0x16) {
     printf("status: tested platform (AMD Family 16h) - proceed.\n");
+    return 0;
+  }
+
+  /* Stoney Ridge / Muller: AMD Family 15h Models 60h-6Fh.
+   * Per the BKDG (50742) and community reports, the DCT bank-swap /
+   * bank-swizzle registers are the SAME as Family 16h on this part
+   * (D18F2xA8[20] BankSwap, D18F2x94[22] BankSwizzleMode), so the
+   * register layer needs no change. (Note: Family 15h Models 00h-01h
+   * "15OR/Brazos" have NO BankSwap - not supported.)
+   */
+  if (strcmp(vendor, "AuthenticAMD") == 0 && family == 0x15 &&
+      model >= 0x60 && model <= 0x7f) {
+    printf("status: AMD Family 15h Model 60h-7Fh (Carrizo/Bristol/Stoney) - "
+           "DCT bank swizzle/swap registers match 16h; proceed.\n");
     return 0;
   }
 
