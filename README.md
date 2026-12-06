@@ -1,5 +1,9 @@
 # skitter-creek-bath-salts
 
+> [!IMPORTANT]
+> EXPERIMENTAL BUILD FOR FAM 15h 60-7Fh
+> Test build for Superbox (see my repos)
+
 > *Unlocking **everything** on the CPU with DRAM scrambling — PSP, C6, microcode,
 > SMM, and anything else the specs left out.*
 
