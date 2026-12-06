@@ -87,9 +87,11 @@ static phys_addr_t   scratch_pa;
 #define D18F2_DRAM_BANK_ADDR   0x080u  /* DramBankAddrMap — per-CS row/col/bank map */
 #define D18F2_DRAM_CFG_HI      0x094u  /* DramCfgHi    — [22] BankSwizzleMode */
 #define D18F2_DRAM_CTRL_MISC   0x0a8u  /* DramCtrlMisc — [20] BankSwap        */
+#define D18F2_DRAM_CFG_LOCK    0x118u  /* DramCfgLock  — [23] LockDramCfg (F15h/F16h) */
 
 #define BANK_SWIZZLE_MASK      BIT(22)
 #define BANK_SWAP_MASK         BIT(20)
+#define LOCK_DRAMCFG_MASK      BIT(23)
 
 /* ------------------------------------------------------------------ */
 /* Northbridge MMIO config                                            */
@@ -428,6 +430,16 @@ static long handle_dram_state(dram_state_t *st)
     st->dram_bank_addr_map = readl((u8 __iomem *)nb + D18F2_DRAM_BANK_ADDR);
     st->dram_cfg_high      = readl((u8 __iomem *)nb + D18F2_DRAM_CFG_HI);
     st->dram_ctrl_misc     = readl((u8 __iomem *)nb + D18F2_DRAM_CTRL_MISC);
+
+    /* F15h/F16h: when D18F2x118[LockDramCfg] is set by BIOS, the DCT
+     * config registers (incl. BankSwap/BankSwizzleMode) become
+     * read-only; a writel is a silent no-op, so the alias pipeline will
+     * find no scramble. Surface it so userspace can report the blocker
+     * instead of failing silently. */
+    st->dram_config_lock   = readl((u8 __iomem *)nb + D18F2_DRAM_CFG_LOCK);
+    st->locked             = (st->dram_config_lock & LOCK_DRAMCFG_MASK) ? 1 : 0;
+    if (st->locked)
+        pr_warn("D18F2x118[LockDramCfg]=1: DCT BankSwap/BankSwizzleMode are read-only; alias scramble will be a no-op\n");
 
     iounmap(nb);
     return 0;

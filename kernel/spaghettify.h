@@ -94,6 +94,8 @@ typedef struct {
     uint32_t  dram_bank_addr_map;   /* D18F2x80                         */
     uint32_t  dram_cfg_high;        /* D18F2x94 — [22] BankSwizzleMode  */
     uint32_t  dram_ctrl_misc;       /* D18F2xA8 — [20] BankSwap         */
+    uint32_t  dram_config_lock;     /* D18F2x118 — [23] LockDramCfg     */
+    int       locked;               /* non-zero if LockDramCfg set      */
 
     int       failed;               /* non-zero if NB mapping failed    */
 } dram_state_t;
